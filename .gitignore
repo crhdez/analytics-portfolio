@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+dist/
+build/
+
+# Caches & logs
+.cache/
+.biome/
+*.log
+
+# Environment & secrets
+.env*
+!.env.example
+
+# Temporary scratch scripts
+/scratch/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Local AI workspace instructions
+GEMINI.md
