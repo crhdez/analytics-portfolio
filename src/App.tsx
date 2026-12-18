@@ -1,4 +1,4 @@
-import { Github, Linkedin, Mail } from "lucide-react";
+import { Github, Linkedin } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { LandingHero } from "./components/LandingHero";
 import { TrackView } from "./components/TrackView";
@@ -140,14 +140,6 @@ export function App() {
               >
                 <Github className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>GitHub</span>
-              </a>
-              <a
-                href="mailto:crhdez1987@gmail.com"
-                aria-label="Email Cinthya Rodriguez"
-                className="inline-flex items-center gap-1.5 rounded-md bg-zinc-900 px-2.5 py-1 text-xs font-medium text-white shadow-2xs transition-colors hover:bg-zinc-700"
-              >
-                <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">Contact</span>
               </a>
             </div>
           </div>
