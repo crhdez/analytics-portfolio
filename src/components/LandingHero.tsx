@@ -12,7 +12,7 @@ export function LandingHero({ tracks, onSelectTrack }: LandingHeroProps) {
       <header className="max-w-3xl space-y-5">
         <div className="inline-flex items-center gap-2 rounded-full border border-stone-200 bg-white px-3 py-1 text-xs font-medium text-stone-600 shadow-2xs">
           <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
-          <span>100% Synthetic, NDA-Safe Datasets · Reconciled End-to-End</span>
+          <span>Interactive Analytics Dashboards &amp; Production SQL · Gaming &amp; SaaS</span>
         </div>
 
         <h1 className="font-editorial text-4xl font-medium tracking-tight text-zinc-900 sm:text-5xl">

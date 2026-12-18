@@ -137,8 +137,8 @@ export function App() {
       <footer className="mt-16 border-t border-stone-200/80 bg-white/60 py-8">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-2 px-4 text-xs text-stone-500 sm:flex-row sm:items-center sm:px-6 lg:px-8">
           <p>
-            Built by Cinthya Rodriguez, PhD · All figures, company names, and schemas are 100%
-            synthetic and NDA-safe.
+            Built by Cinthya Rodriguez, PhD · Interactive case studies powered by representative
+            demo datasets.
           </p>
           <p className="font-mono-code text-[11px] text-stone-400">
             React 19 · TypeScript · Recharts · Tailwind v4
