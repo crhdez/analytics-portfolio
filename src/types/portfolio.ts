@@ -111,6 +111,15 @@ export interface TrackFilteredSlice {
   tables?: TableConfig[];
 }
 
+export interface TrackSubTab {
+  id: string;
+  label: string;
+  calloutIds?: string[];
+  chartIds?: string[];
+  tableIds?: string[];
+  sqlIds?: string[];
+}
+
 export interface TrackConfig {
   id: TrackId;
   code: "Track A" | "Track B" | "Track C" | "Track D";
@@ -123,6 +132,7 @@ export interface TrackConfig {
   decision: string;
   heroMetrics: { label: string; value: string }[];
   filters: FilterOption[];
+  subTabs?: TrackSubTab[];
   kpis: KpiCardData[];
   callouts: CalloutNote[];
   charts: ChartConfig[];

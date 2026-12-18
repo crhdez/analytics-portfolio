@@ -25,6 +25,12 @@ export function TrackView({ track, viewMode, onChangeViewMode, onBack }: TrackVi
   }, [track.filters]);
 
   const [activeFilters, setActiveFilters] = useState<Record<string, string>>(defaultFilters);
+  const [activeSubTabId, setActiveSubTabId] = useState<string>(track.subTabs?.[0]?.id ?? "");
+
+  const currentSubTab = useMemo(() => {
+    if (!track.subTabs || track.subTabs.length === 0) return null;
+    return track.subTabs.find((t) => t.id === activeSubTabId) ?? track.subTabs[0];
+  }, [track.subTabs, activeSubTabId]);
 
   const handleFilterChange = (filterId: string, value: string) => {
     setActiveFilters((prev) => ({ ...prev, [filterId]: value }));
@@ -52,6 +58,30 @@ export function TrackView({ track, viewMode, onChangeViewMode, onBack }: TrackVi
 
   const showDashboard = viewMode === "all" || viewMode === "dashboard";
   const showSql = viewMode === "all" || viewMode === "sql";
+
+  const visibleCallouts = useMemo(() => {
+    if (!currentSubTab || viewMode !== "all") return track.callouts;
+    if (!currentSubTab.calloutIds) return [];
+    return track.callouts.filter((c) => currentSubTab.calloutIds?.includes(c.id));
+  }, [track.callouts, currentSubTab, viewMode]);
+
+  const visibleCharts = useMemo(() => {
+    if (!currentSubTab || viewMode !== "all") return resolvedSlice.charts;
+    if (!currentSubTab.chartIds) return [];
+    return resolvedSlice.charts.filter((c) => currentSubTab.chartIds?.includes(c.id));
+  }, [resolvedSlice.charts, currentSubTab, viewMode]);
+
+  const visibleTables = useMemo(() => {
+    if (!currentSubTab || viewMode !== "all") return resolvedSlice.tables;
+    if (!currentSubTab.tableIds) return [];
+    return resolvedSlice.tables.filter((t) => currentSubTab.tableIds?.includes(t.id));
+  }, [resolvedSlice.tables, currentSubTab, viewMode]);
+
+  const visibleSql = useMemo(() => {
+    if (!currentSubTab || viewMode !== "all") return track.sqlCaseStudies;
+    if (!currentSubTab.sqlIds) return [];
+    return track.sqlCaseStudies.filter((s) => currentSubTab.sqlIds?.includes(s.id));
+  }, [track.sqlCaseStudies, currentSubTab, viewMode]);
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
@@ -151,22 +181,51 @@ export function TrackView({ track, viewMode, onChangeViewMode, onBack }: TrackVi
       {showDashboard ? (
         <div className="space-y-6">
           <KpiStrip kpis={resolvedSlice.kpis} />
-          <MethodologyCallout callouts={track.callouts} />
 
-          {resolvedSlice.charts.length > 0 ? (
+          {track.subTabs && track.subTabs.length > 0 && viewMode === "all" ? (
+            <nav
+              aria-label="Dashboard sections"
+              role="tablist"
+              className="flex flex-wrap gap-1 border-b border-stone-200"
+            >
+              {track.subTabs.map((tab) => {
+                const isActive = currentSubTab?.id === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setActiveSubTabId(tab.id)}
+                    className={`cursor-pointer border-b-2 px-4 py-2.5 text-xs font-semibold transition-colors ${
+                      isActive
+                        ? "border-zinc-900 text-zinc-900"
+                        : "border-transparent text-stone-500 hover:border-stone-300 hover:text-zinc-800"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </nav>
+          ) : null}
+
+          <MethodologyCallout callouts={visibleCallouts} />
+
+          {visibleCharts.length > 0 ? (
             <section
               aria-label="Interactive Charts"
               className="grid grid-cols-1 gap-5 lg:grid-cols-2"
             >
-              {resolvedSlice.charts.map((chart) => (
+              {visibleCharts.map((chart) => (
                 <ChartCard key={chart.id} chart={chart} />
               ))}
             </section>
           ) : null}
 
-          {resolvedSlice.tables.length > 0 ? (
+          {visibleTables.length > 0 ? (
             <section aria-label="Reconciled Output Tables" className="space-y-5">
-              {resolvedSlice.tables.map((table) => (
+              {visibleTables.map((table) => (
                 <OutputTable key={table.id} table={table} />
               ))}
             </section>
@@ -174,7 +233,7 @@ export function TrackView({ track, viewMode, onChangeViewMode, onBack }: TrackVi
         </div>
       ) : null}
 
-      {showSql && track.sqlCaseStudies.length > 0 ? (
+      {showSql && visibleSql.length > 0 ? (
         <section aria-label="Production SQL Case Studies" className="space-y-5 pt-2">
           <div className="flex items-baseline justify-between border-b border-stone-200 pb-2">
             <h2 className="text-xs font-semibold uppercase tracking-widest text-stone-500">
@@ -184,7 +243,7 @@ export function TrackView({ track, viewMode, onChangeViewMode, onBack }: TrackVi
               Filter selections above sync live into WHERE clauses
             </span>
           </div>
-          {track.sqlCaseStudies.map((study) => (
+          {visibleSql.map((study) => (
             <SqlCaseStudyPanel key={study.id} study={study} activeFilters={activeFilters} />
           ))}
         </section>

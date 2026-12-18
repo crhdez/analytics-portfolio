@@ -503,11 +503,103 @@ function buildFilteredSlice(activeFilters: Record<string, string>): TrackFiltere
       ],
       rows: reconRows,
     },
+    {
+      id: "placement-cannibalization",
+      title: "Ad-Format & Placement Cannibalization Matrix",
+      subtitle:
+        "Synthetic W40–W43 placement audit isolating Rewarded Video opt-in cannibalization after Interstitial rollout",
+      sourceLabel: "Source: analytics.mart_ad_placement_daily",
+      columns: [
+        { key: "format", label: "Ad Format / Placement" },
+        { key: "fillRate", label: "Fill Rate", align: "right", isMono: true },
+        { key: "impsPerSession", label: "Imps / Session", align: "right", isMono: true },
+        { key: "ecpm", label: "Blended eCPM", align: "right", isMono: true },
+        { key: "netLift", label: "Net ARPDAU Impact", align: "right", isDelta: true },
+      ],
+      rows: [
+        {
+          id: "fmt-rv",
+          cells: {
+            format: "Rewarded Video (Level-Up & Extra Life)",
+            fillRate: "94.2%",
+            impsPerSession: "2.18",
+            ecpm: "$19.40",
+            netLift: "-$0.0042",
+          },
+          deltaColumns: {
+            netLift: { value: "-$0.0042 (-4.1%)", direction: "negative" },
+          },
+        },
+        {
+          id: "fmt-int",
+          cells: {
+            format: "Interstitial (Post-Match Transition)",
+            fillRate: "91.8%",
+            impsPerSession: "3.05",
+            ecpm: "$11.20",
+            netLift: "+$0.0068",
+          },
+          deltaColumns: {
+            netLift: { value: "+$0.0068 (+6.6%)", direction: "positive" },
+          },
+        },
+        {
+          id: "fmt-ban",
+          cells: {
+            format: "Banner (Persistent HUD)",
+            fillRate: "98.6%",
+            impsPerSession: "5.40",
+            ecpm: "$1.15",
+            netLift: "+$0.0004",
+          },
+          deltaColumns: {
+            netLift: { value: "+$0.0004 (+0.4%)", direction: "neutral" },
+          },
+        },
+        {
+          id: "fmt-total",
+          cells: {
+            format: "Net Blended Impact (All Formats)",
+            fillRate: "95.4%",
+            impsPerSession: "10.63",
+            ecpm: "$12.85",
+            netLift: "+$0.0030",
+          },
+          deltaColumns: {
+            netLift: { value: "+$0.0030 (+2.9%)", direction: "positive" },
+          },
+          isTotal: true,
+        },
+      ],
+    },
   ];
+
+  const adFormatMixChart: ChartConfig = {
+    id: "ad-format-mix",
+    title: "Weekly Ad Revenue by Format (Cannibalization View)",
+    subtitle:
+      "Synthetic NovaQuest format mix ($K) showing W41 Interstitial rollout vs. Rewarded Video opt-ins",
+    type: "stacked-bar",
+    xKey: "week",
+    yAxisFormat: "compact",
+    annotation: "W41: Interstitial cap loosened (+18% Imps, -4.1% RV)",
+    data: [
+      { week: "W39", rewarded: 298, interstitial: 162, banner: 44 },
+      { week: "W40", rewarded: 304, interstitial: 168, banner: 45 },
+      { week: "W41", rewarded: 281, interstitial: 204, banner: 46 },
+      { week: "W42", rewarded: 289, interstitial: 196, banner: 46 },
+      { week: "W43", rewarded: 309, interstitial: 189, banner: 47 },
+    ],
+    series: [
+      { key: "rewarded", label: "Rewarded Video ($K)", color: "#0f766e", stackId: "fmt" },
+      { key: "interstitial", label: "Interstitial ($K)", color: "#2563eb", stackId: "fmt" },
+      { key: "banner", label: "Banner ($K)", color: "#94a3b8", stackId: "fmt" },
+    ],
+  };
 
   return {
     kpis,
-    charts: [stackedRevenueChart, ecpmTrendChart],
+    charts: [stackedRevenueChart, ecpmTrendChart, adFormatMixChart],
     tables,
   };
 }
@@ -564,6 +656,32 @@ export const trackA: TrackConfig = {
       ],
     },
   ],
+  subTabs: [
+    {
+      id: "overview",
+      label: "Overview & Reconciliation",
+      calloutIds: ["admon-anomaly-verdict"],
+      chartIds: ["monthly-ad-rev", "ecpm-arpdau-trend"],
+      tableIds: ["admon-scorecard", "mediation-reconciliation"],
+    },
+    {
+      id: "formats",
+      label: "Ad Formats & Placements",
+      calloutIds: ["admon-anomaly-verdict"],
+      chartIds: ["ad-format-mix"],
+      tableIds: ["placement-cannibalization"],
+    },
+    {
+      id: "digest-sql",
+      label: "AI Digest & Production SQL",
+      calloutIds: ["ai-daily-digest"],
+      sqlIds: [
+        "admon-dod-wow-decomposition",
+        "admon-mediation-api-reconciliation",
+        "admon-placement-cannibalization",
+      ],
+    },
+  ],
   kpis: defaultSlice.kpis ?? [],
   callouts: [
     {
@@ -571,6 +689,12 @@ export const trackA: TrackConfig = {
       title: "W41 iOS Mediation-Floor Anomaly & LevelPlay Audit",
       variant: "verdict",
       body: "Variance decomposition confirmed W41 revenue softness was 100% eCPM-driven (-18.4% on iOS Rewarded Video) rather than DAU churn. Rolling back the floor restored yield by W43. Separately, the Direct-API anti-join flagged a +6.8% LevelPlay impression overstatement caused by SDK retry double-counting.",
+    },
+    {
+      id: "ai-daily-digest",
+      title: "AI-Assisted Daily Ad Health Digest (Automated Claude Workflow)",
+      variant: "info",
+      body: "Automated 07:00 UTC summary generated from Snowflake anomaly SQL: [ALERT] NovaQuest iOS Rewarded Video eCPM dropped -18.4% WoW ($18.58 → $14.86) while DAU held flat (-0.6%), isolating a W41 waterfall floor regression. [AUDIT] LevelPlay Mediation vs. Direct-API drift hit +6.8% (>5% threshold); Finance accrual auto-flagged for exclusion.",
     },
   ],
   charts: defaultSlice.charts ?? [],
@@ -691,6 +815,52 @@ FULL OUTER JOIN direct_network_api a
  AND m.title_name = a.title_name
  AND m.os = a.os
 ORDER BY ABS(imp_overstatement_pct) DESC;`,
+    },
+    {
+      id: "admon-placement-cannibalization",
+      title: "Ad-Format Placement Cannibalization & Net Incremental ARPDAU",
+      subtitle:
+        "Measures whether a new Interstitial placement generates net-new revenue or cannibalizes Rewarded Video opt-ins",
+      dialect: "Snowflake SQL",
+      grainNote: "1 row per ad_format × pre/post rollout window",
+      defaultParams: { os: "all", title: "all" },
+      highlights: [
+        "Compares pre-rollout vs. post-rollout ARPDAU by ad format in a single conditional aggregation",
+        "Quantifies net incremental ARPDAU after subtracting Rewarded Video cannibalization",
+      ],
+      businessTakeaway:
+        "Showed that loosening the post-match Interstitial cap added +$0.0068 ARPDAU while cannibalizing -$0.0042 from Rewarded Video, leaving a net +$0.0030 lift only when paired with a 90-second cooldown.",
+      sqlTemplate: `WITH placement_windows AS (
+    SELECT
+        ad_format,
+        CASE
+            WHEN calendar_date BETWEEN '2026-10-05' AND '2026-10-18' THEN 'pre_rollout'
+            WHEN calendar_date BETWEEN '2026-10-19' AND '2026-11-01' THEN 'post_rollout'
+        END                                                 AS rollout_period,
+        SUM(net_ad_revenue_usd)                             AS rev_usd,
+        SUM(ad_impressions)                                 AS impressions,
+        SUM(ad_requests)                                    AS requests,
+        SUM(dau)                                            AS dau
+    FROM analytics.mart_ad_placement_daily
+    WHERE calendar_date BETWEEN '2026-10-05' AND '2026-11-01'
+      AND ('{{os}}' = 'all' OR os = '{{os}}')
+      AND ('{{title}}' = 'all' OR title_name = '{{title}}')
+    GROUP BY 1, 2
+)
+SELECT
+    ad_format,
+    ROUND(MAX(CASE WHEN rollout_period = 'pre_rollout'
+                   THEN DIV0(rev_usd, dau) END), 4)         AS pre_arpdau,
+    ROUND(MAX(CASE WHEN rollout_period = 'post_rollout'
+                   THEN DIV0(rev_usd, dau) END), 4)         AS post_arpdau,
+    ROUND(MAX(CASE WHEN rollout_period = 'post_rollout' THEN DIV0(rev_usd, dau) END)
+        - MAX(CASE WHEN rollout_period = 'pre_rollout'  THEN DIV0(rev_usd, dau) END), 4)
+                                                            AS net_arpdau_delta,
+    ROUND(MAX(CASE WHEN rollout_period = 'post_rollout'
+                   THEN DIV0(impressions, requests) * 100 END), 1) AS post_fill_rate_pct
+FROM placement_windows
+GROUP BY 1
+ORDER BY net_arpdau_delta DESC;`,
     },
   ],
   getFilteredData: buildFilteredSlice,

@@ -410,11 +410,101 @@ function buildFilteredSlice(activeFilters: Record<string, string>): TrackFiltere
       ],
       rows: governanceRows,
     },
+    {
+      id: "liveops-payer-table",
+      title: "Starlight Harvest LiveOps Event — Payer vs. Non-Payer Hybrid Economy",
+      subtitle:
+        "Synthetic Weekend-over-Weekend breakdown showing whale-safe ad frequency caps alongside IAP event lift",
+      sourceLabel: "Source: analytics.mart_liveops_hybrid_weekend",
+      columns: [
+        { key: "tier", label: "Player Segment" },
+        { key: "adsPerSession", label: "Ads / Session", align: "right", isMono: true },
+        { key: "adRev", label: "Weekend Ad Rev", align: "right", isMono: true },
+        { key: "iapRev", label: "Weekend IAP Rev", align: "right", isMono: true },
+        { key: "wowLift", label: "Total WoW Lift", align: "right", isDelta: true },
+      ],
+      rows: [
+        {
+          id: "seg-whale",
+          cells: {
+            tier: "High-Value Payers (Whale-Safe Cap)",
+            adsPerSession: "1.8",
+            adRev: "$14,200",
+            iapRev: "$118,400",
+            wowLift: "+24.6%",
+          },
+          deltaColumns: {
+            wowLift: { value: "+24.6%", direction: "positive" },
+          },
+        },
+        {
+          id: "seg-minnow",
+          cells: {
+            tier: "Occasional Payers (Hybrid)",
+            adsPerSession: "4.2",
+            adRev: "$42,800",
+            iapRev: "$54,600",
+            wowLift: "+16.2%",
+          },
+          deltaColumns: {
+            wowLift: { value: "+16.2%", direction: "positive" },
+          },
+        },
+        {
+          id: "seg-nonpayer",
+          cells: {
+            tier: "Non-Payers (Ad-Supported)",
+            adsPerSession: "8.4",
+            adRev: "$168,500",
+            iapRev: "$0",
+            wowLift: "+11.4%",
+          },
+          deltaColumns: {
+            wowLift: { value: "+11.4%", direction: "positive" },
+          },
+        },
+        {
+          id: "seg-total",
+          cells: {
+            tier: "Total LiveOps Weekend (Reconciled)",
+            adsPerSession: "6.9",
+            adRev: "$225,500",
+            iapRev: "$173,000",
+            wowLift: "+15.8%",
+          },
+          deltaColumns: {
+            wowLift: { value: "+15.8%", direction: "positive" },
+          },
+          isTotal: true,
+        },
+      ],
+    },
   ];
+
+  const liveopsHybridChart: ChartConfig = {
+    id: "liveops-hybrid-event",
+    title: "Hybrid Monetization: Weekend-over-Weekend (Ads + IAP)",
+    subtitle: "Synthetic Starlight Harvest LiveOps weekend vs. rolling 4-weekend baseline ($K)",
+    type: "stacked-bar",
+    xKey: "weekend",
+    yAxisFormat: "compact",
+    annotation: "Starlight Harvest Event: +15.8% total lift (+24.6% IAP)",
+    data: [
+      { weekend: "Wknd -4", adRev: 194, iapRev: 138 },
+      { weekend: "Wknd -3", adRev: 198, iapRev: 141 },
+      { weekend: "Wknd -2", adRev: 201, iapRev: 139 },
+      { weekend: "Wknd -1", adRev: 204, iapRev: 142 },
+      { weekend: "Event Wknd", adRev: 225.5, iapRev: 173 },
+    ],
+    series: [
+      { key: "adRev", label: "Ad Revenue ($K)", color: "#0f766e", stackId: "hybrid" },
+      { key: "iapRev", label: "IAP Revenue ($K)", color: "#4f46e5", stackId: "hybrid" },
+    ],
+  };
 
   return {
     kpis,
-    charts: [installsCpiChart, froasChart, cohortCurveChart],
+    charts: [installsCpiChart, froasChart, cohortCurveChart, liveopsHybridChart],
     tables,
   };
 }
@@ -474,6 +564,31 @@ export const trackB: TrackConfig = {
       ],
     },
   ],
+  subTabs: [
+    {
+      id: "cohorts",
+      label: "UA & Cohort Health",
+      calloutIds: ["d7-maturity-cutoff"],
+      chartIds: ["installs-vs-cpi", "d7-froas-by-channel", "cohort-maturation-curve"],
+    },
+    {
+      id: "liveops",
+      label: "LiveOps (Ads + IAP)",
+      calloutIds: ["liveops-methodology"],
+      chartIds: ["liveops-hybrid-event"],
+      tableIds: ["liveops-payer-table"],
+    },
+    {
+      id: "ab-sql",
+      label: "A/B Rigor & Production SQL",
+      tableIds: ["ab-rigor-table", "unverified-governance"],
+      sqlIds: [
+        "growth-matured-cohort-froas",
+        "growth-ab-srm-holdout",
+        "growth-liveops-weekend-lift",
+      ],
+    },
+  ],
   kpis: defaultSlice.kpis ?? [],
   callouts: [
     {
@@ -481,6 +596,12 @@ export const trackB: TrackConfig = {
       title: "Methodology Guardrail: Data-Derived D7 Maturity Cutoff",
       variant: "methodology",
       body: "All D7 LTV and D7 fROAS figures strictly filter to `registration_date <= (SELECT MAX(registration_date) FROM mart_cohort_ltv WHERE is_matured_d7 = TRUE)`. Excluding the trailing 7 immature install days prevents downward-biased ROAS readouts and ensures apples-to-apples channel comparisons.",
+    },
+    {
+      id: "liveops-methodology",
+      title: "Hybrid Economy Guardrail: Whale-Safe Ad Frequency Caps",
+      variant: "verdict",
+      body: "During the synthetic Starlight Harvest LiveOps weekend, High-Value Payers were capped at 1.8 ads/session to protect IAP conversion (+24.6% WoW), while Non-Payers drove +11.4% Rewarded Video lift via event-bonus multipliers.",
     },
   ],
   charts: defaultSlice.charts ?? [],
@@ -612,6 +733,55 @@ SELECT
     END                                                     AS srm_status
 FROM expected
 ORDER BY assigned_variant;`,
+    },
+    {
+      id: "growth-liveops-weekend-lift",
+      title: "LiveOps Weekend-over-Weekend Hybrid Lift (Ads + IAP)",
+      subtitle:
+        "Benchmarks a LiveOps event weekend against a rolling 4-weekend baseline split by payer segment",
+      dialect: "Snowflake SQL",
+      grainNote: "1 row per payer_segment (Event Weekend vs. 4-Weekend Rolling Baseline)",
+      defaultParams: { os: "all", channel: "all" },
+      highlights: [
+        "Separates Ad Revenue and IAP Revenue so LiveOps teams verify IAP lift is not cannibalized by ad load",
+        "Uses a rolling 4-weekend average baseline to smooth single-weekend holiday noise",
+      ],
+      businessTakeaway:
+        "Confirmed the Starlight Harvest event delivered +15.8% total hybrid lift (+24.6% among high-value payers) without increasing ad fatigue.",
+      sqlTemplate: `WITH weekend_rollup AS (
+    SELECT
+        payer_segment,
+        DATE_TRUNC('week', calendar_date)                   AS weekend_start,
+        CASE WHEN calendar_date BETWEEN '2026-11-14' AND '2026-11-15'
+             THEN 'event_weekend' ELSE 'baseline_4wk' END   AS period_type,
+        SUM(ad_revenue_usd)                                 AS ad_rev_usd,
+        SUM(iap_revenue_usd)                                AS iap_rev_usd,
+        SUM(ad_revenue_usd + iap_revenue_usd)               AS total_rev_usd
+    FROM analytics.mart_liveops_hybrid_weekend
+    WHERE DAYOFWEEK(calendar_date) IN (0, 6)
+      AND calendar_date BETWEEN '2026-10-17' AND '2026-11-15'
+      AND ('{{os}}' = 'all' OR os = '{{os}}')
+      AND ('{{channel}}' = 'all' OR acquisition_channel = '{{channel}}')
+    GROUP BY 1, 2, 3
+),
+compared AS (
+    SELECT
+        payer_segment,
+        AVG(CASE WHEN period_type = 'baseline_4wk'  THEN total_rev_usd END) AS avg_baseline_rev,
+        MAX(CASE WHEN period_type = 'event_weekend' THEN ad_rev_usd END)    AS event_ad_rev,
+        MAX(CASE WHEN period_type = 'event_weekend' THEN iap_rev_usd END)   AS event_iap_rev,
+        MAX(CASE WHEN period_type = 'event_weekend' THEN total_rev_usd END) AS event_total_rev
+    FROM weekend_rollup
+    GROUP BY 1
+)
+SELECT
+    payer_segment,
+    ROUND(event_ad_rev, 2)                                  AS event_ad_rev_usd,
+    ROUND(event_iap_rev, 2)                                 AS event_iap_rev_usd,
+    ROUND(event_total_rev, 2)                               AS event_total_rev_usd,
+    ROUND(DIV0(event_total_rev - avg_baseline_rev, avg_baseline_rev) * 100, 1) AS wow_lift_pct
+FROM compared
+ORDER BY event_total_rev DESC;`,
     },
   ],
   getFilteredData: buildFilteredSlice,
