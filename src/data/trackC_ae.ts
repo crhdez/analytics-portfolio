@@ -248,9 +248,13 @@ function buildFilteredSlice(activeFilters: Record<string, string>): TrackFiltere
   const days = windowToDays(window);
   const minDayIndex = 90 - days;
 
-  const filteredDaily = DAILY_DRIFT_DATA.filter(
-    (r) => r.dayIndex >= minDayIndex && (pipeline === "all" || r.pipeline === pipeline),
-  );
+  const filteredDaily = DAILY_DRIFT_DATA.filter((r) => {
+    if (r.dayIndex < minDayIndex) return false;
+    if (pipeline !== "all" && r.pipeline !== pipeline) return false;
+    if (severity === "critical") return Math.abs(r.driftPct) > 15;
+    if (severity === "warning") return Math.abs(r.driftPct) <= 15;
+    return true;
+  });
 
   const filteredIncidents = GOVERNANCE_INCIDENTS.filter(
     (inc) =>
