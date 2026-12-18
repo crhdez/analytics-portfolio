@@ -1,3 +1,4 @@
+import { Github, Linkedin, Mail } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { LandingHero } from "./components/LandingHero";
 import { TrackView } from "./components/TrackView";
@@ -98,24 +99,57 @@ export function App() {
             <span className="font-normal text-stone-400">/ Analytics Portfolio</span>
           </button>
 
-          <div className="hidden items-center gap-1 sm:flex">
-            {TRACKS.map((track) => {
-              const isActive = activeTrack?.id === track.id;
-              return (
-                <button
-                  key={track.id}
-                  type="button"
-                  onClick={() => handleSelectTrack(track.id)}
-                  className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                    isActive
-                      ? "bg-zinc-900 text-white"
-                      : "text-stone-600 hover:bg-stone-200/70 hover:text-zinc-900"
-                  }`}
-                >
-                  {track.code}
-                </button>
-              );
-            })}
+          <div className="flex items-center gap-2">
+            <div className="hidden items-center gap-1 md:flex">
+              {TRACKS.map((track) => {
+                const isActive = activeTrack?.id === track.id;
+                return (
+                  <button
+                    key={track.id}
+                    type="button"
+                    onClick={() => handleSelectTrack(track.id)}
+                    className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                      isActive
+                        ? "bg-zinc-900 text-white"
+                        : "text-stone-600 hover:bg-stone-200/70 hover:text-zinc-900"
+                    }`}
+                  >
+                    {track.code}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="hidden h-4 w-px bg-stone-200 md:block" aria-hidden="true" />
+
+            <div className="flex items-center gap-1.5">
+              <a
+                href="https://www.linkedin.com/in/cinthya-rodriguez-doctor/"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-md border border-stone-200 bg-white px-2.5 py-1 text-xs font-medium text-stone-700 shadow-2xs transition-colors hover:border-[#0A66C2]/40 hover:bg-[#0A66C2]/5 hover:text-[#0A66C2]"
+              >
+                <Linkedin className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>LinkedIn</span>
+              </a>
+              <a
+                href="https://github.com/crhdez"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-md border border-stone-200 bg-white px-2.5 py-1 text-xs font-medium text-stone-700 shadow-2xs transition-colors hover:border-zinc-400 hover:bg-stone-100 hover:text-zinc-900"
+              >
+                <Github className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>GitHub</span>
+              </a>
+              <a
+                href="mailto:crhdez1987@gmail.com"
+                aria-label="Email Cinthya Rodriguez"
+                className="inline-flex items-center gap-1.5 rounded-md bg-zinc-900 px-2.5 py-1 text-xs font-medium text-white shadow-2xs transition-colors hover:bg-zinc-700"
+              >
+                <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Contact</span>
+              </a>
+            </div>
           </div>
         </div>
       </nav>
